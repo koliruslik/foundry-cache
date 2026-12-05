@@ -1,14 +1,45 @@
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  test:
+  unit:
     strategy:
       matrix:
         os: [windows-latest, ubuntu-latest]
+        python: ['3.10', '3.13']
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: python -m unittest discover -s tests
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install ruff==0.12.0
+      - run: python -m unittest discover -s tests -v
+      - run: python -m ruff check foundrycache foundry_cache.py tests
+      - run: python -m ruff format --check foundrycache foundry_cache.py tests
+  native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Extract verified portable dependency without installing services
+        shell: pwsh
+        run: |
+          python -c "import os; from pathlib import Path; from foundrycache.native import install_portable; p=install_portable(Path(os.environ['RUNNER_TEMP'])/'foundry-squid'); print('FOUNDRY_TEST_SQUID='+str(p))" >> $env:GITHUB_ENV
+      - run: python -m unittest discover -s tests/integration -p test_native_protocol.py -v
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s tests/integration -p test_native_protocol.py -v
+        env:
+          FOUNDRY_TEST_BACKEND: docker
