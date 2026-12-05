@@ -25,12 +25,12 @@ Statuses: Planned, In Progress, Blocked, Done. Historical milestone IDs from the
 
 ### R01-H — CLI and configuration hardening
 
-- Status: Planned.
+- Status: In Progress.
 - Objective: make generated configuration updates safe before expanding the backends.
 - Requirements: independent defaults, strict schema/URL validation, transactional generation and rollback, port conflicts and ownership detection, consistent PAC/Squid rules, verified pinned images.
 - Acceptance criteria: regression tests cover invalid input, failed writes, equivalent default-port URLs, repeated operations and conflicts; the experiment remains untouched.
 - Dependencies: A00.
-- Implementation/commit: not started; see import audit findings.
+- Implementation: validated registries, consistent generation and atomic pointer storage implemented; lifecycle integration and regression verification underway.
 
 ### R03-N — Native Windows research and implementation
 
