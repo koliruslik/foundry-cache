@@ -1,0 +1,2 @@
+# Agent instructions
+Use English for repository content. Preserve existing user work and local cache volumes. Never override no-store or cache private responses. Bind published ports to loopback. Only route explicitly registered HTTP origins and static asset paths. Validate configuration before applying; do not publish or push without authorization. Run python -m unittest discover -s tests before committing. Update ROADMAP.md with verified status. Use Conventional Commits.
