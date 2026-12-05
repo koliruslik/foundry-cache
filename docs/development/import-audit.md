@@ -2,6 +2,8 @@
 
 Date: 2026-12-06. Scope: every first-party file in the supplied archive, its Git metadata and the existing five unit tests. This audit records the imported implementation; it does not claim completion of the attached development plan.
 
+Current implementation has advanced beyond this historical baseline; see ROADMAP.md and verification.md.
+
 ## Provenance and verification
 
 - Source: user-provided foundry-cache.zip.

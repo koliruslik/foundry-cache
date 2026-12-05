@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -13,10 +14,8 @@ SQUID_IMAGE = "ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a1
 def squid_path(path):
     """Use forward-slash absolute paths accepted by the tested Cygwin Windows build."""
     value = Path(path).resolve().as_posix()
-    if any(c.isspace() or c == '"' for c in value):
-        raise ValueError(
-            "Squid storage paths must not contain spaces; choose an explicit --home without spaces."
-        )
+    if any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError("Squid paths cannot contain control characters.")
     return value
 
 
@@ -31,7 +30,12 @@ def render(c, root=None):
     logs = squid_path(root / "logs") if native else "/var/log/squid"
     pid = squid_path(root / "squid.pid") if native else "/tmp/foundry-squid.pid"
     bind = "127.0.0.1:" if native else ""
+
+    def quote(value):
+        return json.dumps(value, ensure_ascii=False)
+
     lines = [
+        "configuration_includes_quoted_values off",
         f"http_port {bind}{c['proxy_port']}",
         "acl methods method GET HEAD",
         "acl plain proto HTTP",
@@ -57,17 +61,19 @@ def render(c, root=None):
         "cache_mem 128 MB",
         "maximum_object_size_in_memory 512 KB",
         f"maximum_object_size {c['max_object_mib']} MB",
-        f"cache_dir ufs {data} {c['quota_mib']} 16 256",
         "cache_swap_low 90",
         "cache_swap_high 95",
         "cache_replacement_policy lru",
         "refresh_pattern . 0 0% 0",
         "logformat foundry %ts.%03tu %Ss/%03>Hs %<st %rm",
-        f"access_log stdio:{logs}/access.log foundry",
-        f"cache_log {logs}/cache.log",
-        f"pid_filename {pid}",
+        "configuration_includes_quoted_values on",
+        f"cache_dir ufs {quote(data)} {c['quota_mib']} 16 256",
+        f"access_log {quote('stdio:' + logs + '/access.log')} foundry",
+        f"cache_log {quote(logs + '/cache.log')}",
+        f"pid_filename {quote(pid)}",
         "visible_hostname foundry-cache",
         "shutdown_lifetime 2 seconds",
+        "configuration_includes_quoted_values off",
     ]
     rules = [
         {
@@ -102,14 +108,19 @@ def render(c, root=None):
 def compose_text(c, generation):
     """Render one isolated Compose project; PAC is served by the CLI itself."""
     c = validate(c)
-    source = Path(generation).resolve().as_posix()
+    source = Path(generation).resolve().as_posix().replace("$", "$$")
+    host_gateway = (
+        '    extra_hosts:\n      - "host.docker.internal:host-gateway"\n'
+        if sys.platform == "linux"
+        else ""
+    )
     return f"""services:
   squid:
     image: {SQUID_IMAGE}
     restart: unless-stopped
     ports:
       - "127.0.0.1:{c["proxy_port"]}:{c["proxy_port"]}"
-    volumes:
+{host_gateway}    volumes:
       - type: bind
         source: {json.dumps(source + "/squid.conf")}
         target: /etc/squid/squid.conf

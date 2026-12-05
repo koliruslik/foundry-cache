@@ -1,32 +1,112 @@
 # Foundry Cache CLI
 
-Experimental Docker-backed CLI for a local HTTP Foundry asset cache. Python 3.10+ standard library only. Native Windows support is planned, not implemented.
+Automate a persistent local HTTP asset cache for Foundry VTT. Squid handles caching and conditional revalidation; this CLI installs an isolated backend, manages server rules and serves a local PAC file. The GM does not need modules or server changes.
 
-The supplied project and its Git history have been imported into the permanent archive. See [ROADMAP.md](ROADMAP.md), [import audit](docs/development/import-audit.md), and [development requirements](docs/development/requirements.md). Five original unit tests pass on Windows; Docker, native Windows, browser integration and standalone packaging have not been validated here. The existing experimental cache installation has not been changed.
+Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev1**; this is not a published stable release.
 
-## Quick start
+## Windows quick start
 
-Requires Python and Docker Desktop with Linux containers. **Do not run alongside an existing proxy on ports 3128 or 8089.** Stop existing containers manually if appropriate; this project does not adopt or delete their volumes. The new cache starts empty. Existing configuration and data remain untouched.
-
-```powershell
-python foundry_cache.py install
-python foundry_cache.py add http://192.0.2.10:30000
-python foundry_cache.py start
-python foundry_cache.py status
-python foundry_cache.py browser
-```
-
-Replace the example IP with your authorized server. Add more servers using `add`; run `start` again to apply changes. The CLI deliberately supports HTTP IPv4 origins and `/assets/` only. HTTPS and other asset paths are not supported. No browser or OS settings are modified automatically. Use the printed PAC parameter in the browser shortcut, fully restart the browser, and check logs.
+Extract the Windows x64 ZIP to a directory of your choice and open PowerShell there. Keep its license notices. Check the downloaded artifact against SHA256SUMS, then run:
 
 ```powershell
-python foundry_cache.py logs --follow
-python foundry_cache.py config --quota-mib 51200
-python foundry_cache.py start
-python foundry_cache.py stop
+.\foundry-cache.exe install
+.\foundry-cache.exe add http://foundry-host:30000 --name Campaign
+.\foundry-cache.exe start
+.\foundry-cache.exe browser --browser chrome --launch
 ```
 
-State is stored in `$HOME/.foundry-cache` (override with `FOUNDRY_CACHE_HOME`). Docker volumes persist independently. Do not use `down -v` if you want to keep the cache. Ports are published on localhost only. Use only with servers you are authorized to access and a trusted local machine. Do not share the proxy or its cache. HTTP cache directives are respected; not all assets are cacheable. Docker image tags are currently floating; pin verified versions before distribution.
+Replace the example origin with a server you are authorized to access. Open the normal remote Foundry URL in the launched browser. This is a forward proxy: you do not replace Foundry's address with localhost. Only registered HTTP static-resource paths use the cache; unrelated websites and application traffic stay direct.
 
-## Verification
+The native installer downloads a signed, SHA-256-pinned Squid 7.8 MSI and extracts its runtime without executing MSI actions, registering services, changing firewall rules or installing certificates. Internet access is required for the first download. Offline installation is available with install --msi <verified-package>.
 
-`python -m unittest discover -s tests` checks configuration generation. Docker/Windows integration and packaging are pending; no claim of a tested installer. The previously tested manual Squid setup is separate from this CLI.
+The browser command launches a separate profile so an existing Chromium process cannot silently discard the PAC flag. It does not terminate browsers or modify existing profiles. You will log into Foundry again in that separate profile.
+
+### Existing cache or occupied ports
+
+The CLI refuses conflicts and never adopts an existing experiment. Configure unused ports before install:
+
+```powershell
+.\foundry-cache.exe config --proxy-port 13128 --pac-port 18089
+.\foundry-cache.exe install --backend native
+```
+
+Use --home <directory> before the command to create an independent installation. [Migration guidance](docs/development/migration.md) preserves the existing installation and cache.
+
+## Commands
+
+| Command | Behavior |
+| --- | --- |
+| install --backend native\|docker | Prepare the selected isolated backend |
+| add URL --name NAME --path /media/ | Register an HTTP origin and optional additional static prefix |
+| remove URL / list | Update or inspect the server registry |
+| start / stop / restart / status | Manage only this installation; cache survives stop |
+| config --max-size 50GB | Set total quota; MB/GB aliases use binary MiB/GiB multiples |
+| config --max-object-mib 4096 | Change maximum cached object size; must not exceed quota |
+| config --cache-dir PATH | Select an empty or already-owned native cache directory |
+| logs / logs --follow | Read privacy-conscious Squid access events |
+| stats | Show measured hits, revalidations, delivered bytes, cache size and free space |
+| doctor --check-upstream | Check dependencies, ports, owned PAC, disk, permissions and optional server connectivity |
+| test URL | Stream an authorized asset twice and report timings; redirects are refused |
+| test URL --bytes 1024 | Perform a range probe; this does not prove full-object caching |
+| browser | Print the PAC flag and first-process guidance |
+| browser --browser edge --launch | Launch an isolated supported browser profile |
+| browser --shortcut PATH.lnk | Preview a new Windows shortcut; --confirm creates it without overwriting |
+| browser --system-pac | Preview current-user system PAC changes; --confirm applies with backup |
+| browser --restore --confirm | Restore the saved system proxy values if no external change occurred |
+| clear --confirm | Delete only the current owned cache; preview without --confirm |
+| uninstall --confirm | Remove owned runtime resources; retain cache, configuration and dependencies |
+| update | Revalidate/reinitialize the pinned backend; CLI executable replacement remains manual |
+| --version | Report the CLI version |
+
+Stop before changing configuration; start applies the new validated generation. A cache-directory or binary change requires install before start. Old objects are preserved but not automatically migrated. An empty new directory is required when changing cache engine binaries to avoid unverified format migration.
+
+Defaults: proxy 127.0.0.1:3128, PAC http://127.0.0.1:8089/proxy.pac, quota 20 GiB, maximum object 2 GiB, Squid memory cache target 128 MiB. Windows state defaults to %LOCALAPPDATA%/FoundryCache; other systems use ~/.foundry-cache. FOUNDRY_CACHE_HOME or --home overrides it. Configuration, dependency payload and cache remain outside immutable executable files.
+
+## Browser and PWA setup
+
+Vivaldi, Chrome and Edge commands are generated from discovered executable paths. Chrome and Edge PAC behavior was verified in isolated headless profiles; Vivaldi and installed PWA behavior still need manual validation.
+
+Use browser to print --proxy-pac-url, and ensure it reaches the first browser process. For an existing profile or PWA, fully exit its owning browser yourself, then launch that browser with the PAC flag. An explicit --profile-dir and --app-id can target an app installed in that profile; normal isolated profiles do not inherit existing PWA installations. Browser proxy extensions or enterprise policies can override effective settings; verify access events and revalidations after setup.
+
+System PAC affects applications using the current user's Windows proxy settings and disables that user's manual proxy while active. The command previews scope first, requires --confirm, backs up exact values and refuses to overwrite later external changes. Restore it before uninstalling. No browser/system setting is changed by install/start.
+
+## Optional Docker backend
+
+Install Docker Desktop with Linux containers (or Docker Engine/Compose on Linux), choose free ports, then install --backend docker. One installation-specific Compose project owns one Squid container and persistent cache/log volumes. The image is pinned by digest. PAC is served by the CLI, so Nginx is not required. No global containers, services or volumes are stopped or deleted.
+
+Native dependency auto-install is Windows-only. Linux/macOS source users can select --squid-bin or use Docker; those native platforms have not been end-to-end validated. Runtime processes do not automatically start at login. No autostart/service changes occur.
+
+## Cache behavior and limits
+
+- HTTP only: HTTPS/TLS interception and custom root certificates are unsupported. HTTPS origins are rejected.
+- Registered origins default to /assets/; add explicit additional prefixes when needed. There is no remote directory scanning.
+- no-cache is stored only with normal Squid revalidation. no-store and private responses are not forced into storage.
+- Requests carrying Authorization or Cookie bypass caching conservatively. They still forward normally; those assets do not gain persistent cache hits. Do not remove these protections to improve a hit count.
+- WebSocket and Foundry application-state traffic remain direct. Browser authentication behavior is preserved.
+- Cache migration, automatic CLI binary upgrade, Windows service registration and automatic startup are not implemented. Dependency/runtime files remain after cache-preserving uninstall.
+- Statistics distinguish delivered bytes from upstream bytes. Exact savings and per-server counts are unknown rather than fabricated. Raw URLs and credentials are excluded from the configured access log; review backend diagnostic files before sharing them.
+- IPv6 upstream origins are not supported yet.
+
+No clean-VM, actual Foundry gameplay, Vivaldi/PWA or real multi-GM compatibility claim is made.
+
+## Verification and development
+
+The standard library is the only runtime dependency. Source users can run python foundry_cache.py or install the package with pip. Development tools are pinned in requirements-dev.lock.
+
+```powershell
+python -m pip install -r requirements-dev.lock
+python -m unittest discover -s tests -v
+python -m ruff check foundrycache foundry_cache.py tests
+python -m ruff format --check foundrycache foundry_cache.py tests
+.\scripts\build_windows.ps1
+```
+
+See [testing](docs/development/testing.md), [architecture](docs/development/architecture.md), [native research](docs/development/native-windows.md), [benchmark results](docs/development/benchmarks.md), [roadmap](ROADMAP.md) and [requirements](docs/development/requirements.md).
+
+A generated 316294591-byte asset on a simulated 6.5 Mbps upstream took 389.28 s initially and 8.00 s after conditional validation; the full body crossed upstream only once. These are local synthetic results, distinct from the user's earlier manual experiment.
+
+## Troubleshooting and security
+
+Run doctor. An occupied port is not permission to stop another installation: select different ports. A rejected generation leaves the old configuration active. If startup fails, inspect your local runtime/cache logs; never share them without reviewing private data. Cache ownership errors require selecting an empty directory or an explicitly reviewed migration.
+
+Bind only to loopback. Use only authorized servers and a trusted local account. Back up important configuration before manual upgrades. See [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md), [MIT license](LICENSE) and [third-party notices](docs/distribution/THIRD-PARTY-NOTICES.md). No remote repository or external release has been published.

@@ -9,3 +9,14 @@ config.json
 generated/
 *.log
 *.egg-info/
+owner.json
+current.json
+installed.json
+run.json
+system-proxy-backup.json
+generations/
+vendor/
+browser-profiles/
+.lock
+.operation.lock
+*.pid

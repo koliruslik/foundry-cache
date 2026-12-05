@@ -44,6 +44,8 @@ class Store:
             )
             return {"generation": None, "config": validate(config)}
         state = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(state, dict) or "config" not in state:
+            raise ValueError("Invalid configuration pointer.")
         generation = state.get("generation", "")
         if (
             not isinstance(generation, str)
