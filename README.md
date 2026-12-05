@@ -2,6 +2,8 @@
 
 Experimental Docker-backed CLI for a local HTTP Foundry asset cache. Python 3.10+ standard library only. Native Windows support is planned, not implemented.
 
+The supplied project and its Git history have been imported into the permanent archive. See [ROADMAP.md](ROADMAP.md), [import audit](docs/development/import-audit.md), and [development requirements](docs/development/requirements.md). Five original unit tests pass on Windows; Docker, native Windows, browser integration and standalone packaging have not been validated here. The existing experimental cache installation has not been changed.
+
 ## Quick start
 
 Requires Python and Docker Desktop with Linux containers. **Do not run alongside an existing proxy on ports 3128 or 8089.** Stop existing containers manually if appropriate; this project does not adopt or delete their volumes. The new cache starts empty. Existing configuration and data remain untouched.

@@ -4,3 +4,8 @@ __pycache__/
 dist/
 build/
 *.spec
+LocalMaterials/
+config.json
+generated/
+*.log
+*.egg-info/
