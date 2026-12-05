@@ -18,7 +18,7 @@ def origin(value):
         raise ValueError('Provide an HTTP origin only, e.g. http://192.0.2.10:30000')
     # MVP deliberately limits origins to IPv4 to keep ACLs exact and predictable.
     host = str(ipaddress.IPv4Address(u.hostname))
-    port = u.port or 80
+    port = u.port if u.port is not None else 80
     if not 1 <= port <= 65535:
         raise ValueError('Invalid port')
     return f'http://{host}:{port}'
