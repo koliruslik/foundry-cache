@@ -2,7 +2,7 @@
 
 Automate a persistent local HTTP asset cache for Foundry VTT. Squid handles caching and conditional revalidation; this CLI installs an isolated backend, manages server rules and serves a local PAC file. The GM does not need modules or server changes.
 
-Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev1**; this is not a published stable release.
+Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev2**; this is not a published stable release.
 
 ## Windows quick start
 

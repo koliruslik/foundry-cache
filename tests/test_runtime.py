@@ -48,6 +48,15 @@ class CommandTests(unittest.TestCase):
         self.call("remove", "http://example.com")
         self.assertEqual(len(self.store.load()["servers"]), 1)
 
+    def test_follow_logs_does_not_hold_lifecycle_lock(self):
+        def read_logs(*args):
+            with self.store.lock(".operation.lock"):
+                return 0
+
+        with patch("foundrycache.cli.owner", return_value={"id": "synthetic"}):
+            with patch("foundrycache.cli.Backend.logs", side_effect=read_logs):
+                self.assertEqual(self.call("logs", "--follow")[0], 0)
+
     def test_invalid_change_leaves_config_unchanged(self):
         self.call("add", "http://x")
         previous = self.store.state()

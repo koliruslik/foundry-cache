@@ -21,6 +21,13 @@ class PacJavascriptTests(unittest.TestCase):
         )
         routes = {
             "http://example.com/assets/map.png": True,
+            "http://example.com/assets/Ancient%20Ruins.png": True,
+            "http://example.com/assets/%D0%9A%D0%B0%D1%80%D1%82%D0%B0.png": True,
+            "http://example.com/assets/Map(1).png": True,
+            "http://example.com/assets/%5c..%5cprivate": False,
+            "http://example.com/assets/map%01.png": False,
+            "http://example.com/assets/map%09.png": False,
+            "http://example.com/assets/map%7f.png": False,
             "http://EXAMPLE.COM:80/assets/map.png?q=1": True,
             "http://example.com:30000/assets/map.png": False,
             "http://gm.example:30000/media/map.webp": True,

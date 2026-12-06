@@ -104,6 +104,25 @@ class NativeProtocolTests(unittest.TestCase):
         self.assertEqual(self.counters[path]["bytes"], self.body_size)
         self.assertGreaterEqual(self.counters[path].get("304", 0), 1)
 
+    def test_encoded_asset_names_are_forwarded_and_revalidated(self):
+        for name in (
+            "Ancient%20Ruins.png",
+            "%D0%9A%D0%B0%D1%80%D1%82%D0%B0.png",
+            "Map(1).png",
+        ):
+            path = "/assets/maps/" + name
+            with self.subTest(path=path):
+                self.assertEqual(self.fetch(path), (200, self.body_size))
+                self.assertEqual(self.fetch(path), (200, self.body_size))
+                self.assertEqual(self.counters[path]["bytes"], self.body_size)
+
+    def test_encoded_backslash_traversal_remains_denied(self):
+        self.assertEqual(self.fetch("/assets/%5c..%5cprivate")[0], 403)
+        self.assertEqual(self.fetch("/assets/%252e%252e/private")[0], 403)
+        for encoded in ("%00", "%01", "%09", "%0a", "%0d", "%7f"):
+            with self.subTest(encoded=encoded):
+                self.assertEqual(self.fetch("/assets/map" + encoded + ".png")[0], 403)
+
     def test_last_modified_revalidation(self):
         path = "/assets/modified.png"
         self.fetch(path)

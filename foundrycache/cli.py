@@ -153,6 +153,8 @@ def main(argv=None):
     if args.cmd == "_serve":
         serve(store)
         return 0
+    if args.cmd in ("logs", "status", "list", "stats", "doctor", "test"):
+        return dispatch(args, store)
     with store.lock(".operation.lock"):
         return dispatch(args, store)
 

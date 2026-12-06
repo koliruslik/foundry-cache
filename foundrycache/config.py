@@ -150,12 +150,16 @@ def validate(value):
 
 def allowed_url(c, url):
     """Check that a test URL belongs to an explicit server and safe asset prefix."""
-    if not isinstance(url, str) or any(ord(x) < 33 for x in url):
+    if not isinstance(url, str) or any(ord(x) < 33 or ord(x) == 127 for x in url):
         return False
     try:
         u = urlsplit(url)
         base = origin(f"{u.scheme}://{u.netloc}")
-        if u.fragment or "\\" in url or re.search(r"%2e|%2f|%5c", u.path, re.I):
+        if (
+            u.fragment
+            or "\\" in url
+            or re.search(r"%2e|%2f|%5c|%25|%0[0-9a-f]|%1[0-9a-f]|%7f", u.path, re.I)
+        ):
             return False
         if any(segment in (".", "..") for segment in u.path.split("/")):
             return False

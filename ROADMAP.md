@@ -76,3 +76,9 @@ Statuses: Planned, In Progress, Blocked, Done. Historical milestone IDs from the
 - 316294591-byte controlled benchmark at 6.5 Mbps: 389.279442 s first transfer, 7.996998 s revalidated transfer; upstream body sent exactly once.
 - Ruff checks/format and Python wheel/sdist builds passed locally. Hosted GitHub Actions were configured, not executed.
 - See docs/development/verification.md for final artifact and scope checks.
+
+## Compatibility fix - 0.1.0.dev2
+
+- Encoded asset names: fixed and verified on native/Docker engines; an actual user-provided visible Foundry asset passed a 1 KiB range probe after the native configuration update.
+- Log-follow lifecycle locking: fixed with a regression test; read-only commands do not hold the operation lock.
+- Full cached transfer in the user's real game remains to be checked after the asset finishes downloading.

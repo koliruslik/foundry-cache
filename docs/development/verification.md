@@ -48,3 +48,13 @@ The Windows ZIP includes CLI license, Python license, third-party notices and do
 - Requests carrying Cookie/Authorization bypass caching conservatively; HTTPS caching and IPv6 upstreams are unsupported.
 
 R01-H, R02 and the portable R03-N implementation are complete locally. R04-P and R05-U retain their manual environment/release validation gates in ROADMAP.md. These limits are not reported as completed tests.
+
+## Development update 0.1.0.dev2
+
+An actual Foundry asset with a percent-encoded Cyrillic filename exposed a mismatch: Squid URL-path regexes operate on decoded bytes, while PAC sees the encoded URL. The ASCII filename whitelist rejected decoded spaces/UTF-8. A locale-dependent POSIX control class also incorrectly classified UTF-8 bytes in the Windows build.
+
+The generated guard now excludes only ASCII controls, with a separate backslash/traversal denial; PAC permits normal URI punctuation and consistently rejects encoded controls. Regression tests cover encoded spaces, Cyrillic, parentheses, backslash traversal, double encoding and control bytes. Squid 7.8 native and Squid 6.13 Docker suites each passed 18 cases with two opt-in skips. A range probe against the user's reported visible asset returned HTTP 206 and 1024 bytes after applying the fix; this verifies forwarding, not a full cached transfer.
+
+Read-only CLI commands, especially logs --follow, now bypass the lifecycle operation lock. A regression test verifies that log following leaves that lock available. User configuration and cached files are retained.
+
+Source reference: [Squid 7.8 URL-path matching](https://github.com/squid-cache/squid/blob/SQUID_7_8/src/acl/UrlPath.cc).

@@ -39,8 +39,8 @@ def render(c, root=None):
         f"http_port {bind}{c['proxy_port']}",
         "acl methods method GET HEAD",
         "acl plain proto HTTP",
-        "acl traversal urlpath_regex -i %2e %2f %5c %25 %00 %0a %0d /[.][.]?([/?]|$)",
-        "acl safe_path urlpath_regex ^/[A-Za-z0-9_./~%-]*([?].*)?$",
+        r"acl traversal urlpath_regex -i %2e %2f %5c %25 %00 %0a %0d /[.][.]?([/?]|$) [\\]",
+        "acl safe_path urlpath_regex ^/[^\x01-\x1f\x7f]*$",
         "http_access deny traversal",
     ]
     for i, server in enumerate(c["servers"]):
@@ -86,10 +86,10 @@ def render(c, root=None):
     pac = """function FindProxyForURL(url, host) {
   var servers = SERVERS;
   var match = /^http:\\/\\/([^/]+)(\\/.*)?$/.exec(url);
-  if (!match || /%2e|%2f|%5c|%25|%00|%0a|%0d|\\\\/i.test(match[2] || "/")) return "DIRECT";
+  if (!match || /%2e|%2f|%5c|%25|%0[0-9a-f]|%1[0-9a-f]|%7f|\\\\/i.test(match[2] || "/")) return "DIRECT";
   var authority = match[1].toLowerCase();
   var path = (match[2] || "/").split("?")[0];
-  if (!/^\\/[A-Za-z0-9_./~%-]*$/.test(path)) return "DIRECT";
+  if (/[\\x00-\\x20\\x7f]/.test(path)) return "DIRECT";
   if (/(^|\\/)\\.\\.?(\\/|$)/.test(path)) return "DIRECT";
   for (var i = 0; i < servers.length; i++) {
     var s = servers[i];

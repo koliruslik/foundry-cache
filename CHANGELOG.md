@@ -24,6 +24,9 @@ Changes follow Keep a Changelog and Semantic Versioning. No release has been pub
 
 ### Fixed
 
+- Encoded spaces, UTF-8 filenames and punctuation no longer cause Squid asset access denials; ASCII controls and traversal remain blocked.
+- Following logs and other read-only commands no longer hold the lifecycle lock or prevent stop/configuration commands.
+
 - Shallow shared defaults, default-port PAC matching, floating images and partial configuration writes.
 - Windows cache initialization timing/path handling and long-lived frozen supervisor environment.
 - Native dependency publication no longer renames a directory immediately after loading its Cygwin DLLs.

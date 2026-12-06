@@ -70,7 +70,21 @@ class FrozenAcceptance(unittest.TestCase):
                 self.assertTrue(all(x["bytes_delivered"] == 32768 for x in results))
                 self.assertEqual(server.body_bytes, 32768)
                 self.assertTrue(json.loads(cli("status"))["runtime"]["proxy_ready"])
-                cli("stop")
+                follower = subprocess.Popen(
+                    [executable, "--home", folder, "logs", "--follow"],
+                    env=env,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                try:
+                    import time
+
+                    time.sleep(0.3)
+                    self.assertIsNone(follower.poll())
+                    cli("stop")
+                finally:
+                    follower.terminate()
+                    follower.wait(timeout=10)
                 cli("start")
                 cli("test", url)
                 self.assertEqual(server.body_bytes, 32768)
