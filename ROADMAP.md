@@ -88,4 +88,4 @@ Statuses: Planned, In Progress, Blocked, Done. Historical milestone IDs from the
 - A live Vivaldi request was confirmed to use PAC and carry Cookie without Authorization; the blanket Cookie bypass caused full repeated transfers.
 - Response-aware store/reuse gates now permit public or unqualified no-cache responses and conservatively reject quoted Cache-Control for Cookie requests. Origin revalidation, Vary, private/no-store and Authorization bypass remain enforced.
 - Verified: 46 unit/PAC tests; native and Docker protocol suites each passed 21 tests with 2 opt-in skips. Tests cover session changes, revocation, public reuse, private/no-store, qualified no-cache and rejection of an anonymous fresh entry for a Cookie request.
-- Live browser cache reuse after the update still requires a new browser request.
+- Live Vivaldi/PWA cache reuse verified after a complete browser restart: two 45170748-byte responses reported foundry-cache;hit;detail=match in 1.23 s and 1.31 s. This verifies the reported asset, not all gameplay or system PAC settings.
