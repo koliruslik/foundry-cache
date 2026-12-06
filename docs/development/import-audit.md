@@ -45,3 +45,5 @@ The user reports a manually configured Squid 6.13/Nginx/Vivaldi experiment:
 | WebP, approximately 43.08 MiB | 33.526 s | 0.327 s |
 
 Reported revalidation markers were TCP_REFRESH_UNMODIFIED/200 and Cache-Status: foundry-cache;hit;detail=match. These measurements were supplied by the user, were not rerun here, and do not validate this CLI or its planned native backend.
+
+The original commit IDs above use SHA-1. See [Git history migration](git-history.md) for their SHA-256 equivalents in the connected GitHub repository.
