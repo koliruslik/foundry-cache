@@ -6,6 +6,9 @@ Changes follow Keep a Changelog and Semantic Versioning. No release has been pub
 
 ### Added
 
+- Double-click Windows launcher and numbered interactive menu for setup, campaign registration, remembered browser/profile selection, campaign launch and diagnostics.
+- Browser --url opens a registered campaign origin after starting the cache through the menu.
+
 - Verified import into the permanent development archive with existing Git history.
 - Preserved original inputs outside version control, development requirements, and an implementation audit.
 - Project continuation instructions and a roadmap separating imported functionality from untested work.

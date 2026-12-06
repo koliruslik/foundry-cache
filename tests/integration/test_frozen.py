@@ -58,6 +58,42 @@ class FrozenAcceptance(unittest.TestCase):
                     cli("install", "--backend", "native")
                 else:
                     cli("install", "--backend", "native", "--msi", installer)
+                setup_home = Path(folder) / "menu first setup"
+                binary = json.loads(cli("config"))["squid_bin"]
+                prepare = subprocess.run(
+                    [
+                        executable,
+                        "--home",
+                        str(setup_home),
+                        "config",
+                        "--squid-bin",
+                        binary,
+                        "--proxy-port",
+                        str(free_port()),
+                        "--pac-port",
+                        str(free_port()),
+                    ],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(prepare.returncode, 0, prepare.stdout + prepare.stderr)
+                setup = subprocess.run(
+                    [executable, "--home", str(setup_home), "menu"],
+                    input=f"1\nn\ny\nhttp://127.0.0.1:{server.server_port}\nSynthetic menu\ny\n0\n0\n",
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                self.assertEqual(setup.returncode, 0, setup.stdout + setup.stderr)
+                self.assertNotIn("Error:", setup.stdout)
+                self.assertTrue((setup_home / "installed.json").is_file())
+                saved = json.loads((setup_home / "current.json").read_text())
+                self.assertEqual(
+                    saved["config"]["servers"][0]["name"], "Synthetic menu"
+                )
                 cli(
                     "add",
                     f"http://127.0.0.1:{server.server_port}",
@@ -70,6 +106,32 @@ class FrozenAcceptance(unittest.TestCase):
                 self.assertTrue(all(x["bytes_delivered"] == 32768 for x in results))
                 self.assertEqual(server.body_bytes, 32768)
                 self.assertTrue(json.loads(cli("status"))["runtime"]["proxy_ready"])
+                menu = subprocess.run(
+                    [executable, "--home", folder, "menu"],
+                    input="5\n6\n0\n",
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(menu.returncode, 0, menu.stdout + menu.stderr)
+                self.assertIn("Cache statistics", menu.stdout)
+                self.assertIn('"proxy_ready": true', menu.stdout)
+                self.assertNotIn("Error:", menu.stdout)
+                wrapper = Path(executable).with_name("Foundry Cache.cmd")
+                self.assertTrue(
+                    wrapper.is_file(), "Build the complete Windows package first."
+                )
+                wrapped = subprocess.run(
+                    [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", str(wrapper)],
+                    input="0\n",
+                    env={**env, "FOUNDRY_CACHE_HOME": folder},
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(wrapped.returncode, 0, wrapped.stdout + wrapped.stderr)
+                self.assertIn("Foundry Cache - quick menu", wrapped.stdout)
                 follower = subprocess.Popen(
                     [executable, "--home", folder, "logs", "--follow"],
                     env=env,

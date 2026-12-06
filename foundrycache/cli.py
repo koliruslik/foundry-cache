@@ -54,6 +54,9 @@ def parser():
         help="Independent installation/state directory.",
     )
     sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser(
+        "menu", help="Interactive setup, campaign selection and browser launch."
+    )
     for name in ("start", "stop", "restart", "status", "list", "stats", "_serve"):
         sub.add_parser(name, help=argparse.SUPPRESS if name == "_serve" else None)
     install = sub.add_parser(
@@ -105,6 +108,7 @@ def parser():
     )
     browser.add_argument("--launch", action="store_true")
     browser.add_argument("--app-id")
+    browser.add_argument("--url", help="Open a registered campaign HTTP origin.")
     browser.add_argument(
         "--profile-dir",
         type=Path,
@@ -153,13 +157,17 @@ def main(argv=None):
     if args.cmd == "_serve":
         serve(store)
         return 0
-    if args.cmd in ("logs", "status", "list", "stats", "doctor", "test"):
+    if args.cmd in ("menu", "logs", "status", "list", "stats", "doctor", "test"):
         return dispatch(args, store)
     with store.lock(".operation.lock"):
         return dispatch(args, store)
 
 
 def dispatch(args, store):
+    if args.cmd == "menu":
+        from .menu import Menu
+
+        return Menu(store, main).show()
     previous = store.state()
     c = copy.deepcopy(previous["config"])
     if args.cmd == "config":
@@ -291,11 +299,15 @@ def dispatch(args, store):
         elif args.launch:
             if not health(store):
                 raise ValueError("Start this installation before launching a browser.")
-            subprocess.Popen(
-                launch_command(store, args.browser, args.app_id, args.profile_dir)
-            )
+            command = launch_command(store, args.browser, args.app_id, args.profile_dir)
+            if args.url:
+                url = origin(args.url)
+                if not any(s["origin"] == url for s in c["servers"]):
+                    raise ValueError("Add the campaign origin before opening it.")
+                command.append(url)
+            subprocess.Popen(command)
             print(
-                "Launched an isolated browser profile. Existing browser processes were not changed."
+                "Browser launch requested with PAC. Fully restart existing browser processes if they ignore the PAC flag."
             )
         else:
             print(f'--proxy-pac-url="http://127.0.0.1:{c["pac_port"]}/proxy.pac"')

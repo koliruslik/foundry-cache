@@ -14,6 +14,7 @@ current.json
 installed.json
 run.json
 system-proxy-backup.json
+menu.json
 generations/
 vendor/
 browser-profiles/

@@ -2,9 +2,19 @@
 
 Automate a persistent local HTTP asset cache for Foundry VTT. Squid handles caching and conditional revalidation; this CLI installs an isolated backend, manages server rules and serves a local PAC file. The GM does not need modules or server changes.
 
-Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev3**; this is not a published stable release.
+Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev4**; this is not a published stable release.
 
 ## Windows quick start
+
+For interactive setup, extract the ZIP and double-click **Foundry Cache.cmd** next to the EXE. No Bash or PowerShell script execution-policy change is required. The numbered English menu provides first setup, campaign registration, browser selection, launch, diagnostics, statistics, settings, stop and logs. Enter accepts the displayed default; y/n confirms or declines an operation.
+
+On a new PC choose **1. First setup**. It offers port/quota configuration, installs portable native Squid with confirmation, asks for the campaign HTTP origin and display name, then saves a browser choice. New installations use proxy port 13128 and PAC port 18089 by default. Existing installation settings and caches are retained.
+
+For daily use choose **4. Start campaign**, or press Enter. The cache starts before the selected campaign opens. Multiple registered campaigns are selected by number. **0** closes the menu while leaving a running cache available; **8** stops the cache. Launch preferences are stored in menu.json under the installation state directory.
+
+Browser setup offers either a dedicated cache profile or an explicitly selected existing User Data directory. For an existing profile, fully exit its browser before the first PAC launch. No existing browser is killed and no system proxy settings are changed by the menu. Changing ports later also requires restarting an existing browser so it accepts the new PAC URL.
+
+The menu is also available as `.\foundry-cache.exe menu`. The commands below remain available for terminal use.
 
 Extract the Windows x64 ZIP to a directory of your choice and open PowerShell there. Keep its license notices. Check the downloaded artifact against SHA256SUMS, then run:
 
@@ -64,7 +74,7 @@ Defaults: proxy 127.0.0.1:3128, PAC http://127.0.0.1:8089/proxy.pac, quota 20 Gi
 
 ## Browser and PWA setup
 
-Vivaldi, Chrome and Edge commands are generated from discovered executable paths. Chrome and Edge PAC behavior was verified in isolated headless profiles; Vivaldi and installed PWA behavior still need manual validation.
+Vivaldi, Chrome and Edge commands are generated from discovered executable paths. Chrome and Edge PAC behavior was verified in isolated headless profiles; the existing Vivaldi/PWA profile was manually verified to reuse the reported Foundry asset through PAC. Full gameplay and system-PAC changes remain outside that verification.
 
 Use browser to print --proxy-pac-url, and ensure it reaches the first browser process. For an existing profile or PWA, fully exit its owning browser yourself, then launch that browser with the PAC flag. An explicit --profile-dir and --app-id can target an app installed in that profile; normal isolated profiles do not inherit existing PWA installations. Browser proxy extensions or enterprise policies can override effective settings; verify access events and revalidations after setup.
 

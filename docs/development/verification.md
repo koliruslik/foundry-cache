@@ -72,3 +72,11 @@ The dev3 frozen EXE passed isolated install/start/test/restart/update/clear/unin
 The user instance was updated to dev3 and authenticated health confirmed proxy readiness; its cache was preserved. Live Vivaldi validation then encountered an address-space mismatch on a browser-conditional 304. A fresh query URL returned 200 without Cache-Status and no matching proxy access entry, so this does not establish proxy caching. A complete browser restart and repeat check are pending. The isolated Vivaldi headless test timed out; Chrome/Edge results must not be generalized to Vivaldi.
 
 After a complete Vivaldi restart through the PAC shortcut, the user repeated the original asset URL without a query suffix. Both responses returned HTTP 200, 45170748 bytes and Cache-Status foundry-cache;hit;detail=match in 1.23 s and 1.31 s. This confirms cache reuse in the existing Vivaldi/PWA profile for that asset; full gameplay and live system-PAC settings remain outside this check. No browser security checks were disabled.
+
+## Development update 0.1.0.dev4
+
+The interactive menu dispatches through the existing CLI, preserving configuration validation, ownership and lifecycle locks. Preferences use an atomic local menu.json file and do not enter the distributed package. Browser --url accepts only registered campaign origins. Existing-profile use is opt-in; an existing browser is not terminated, and must be fully restarted to accept a changed PAC flag.
+
+Checks: 56 unit/PAC/menu cases passed, including negative confirmations, invalid numeric input, remembered profiles/campaigns, URL restrictions and an available lifecycle lock during prompts. Native HTTP tests passed 21 cases with 2 opt-in skips. Frozen acceptance passed with Python/Docker absent from PATH, exercising a separate interactive native installation using the already verified Squid payload, campaign registration, status/statistics, .cmd launch and the existing cache lifecycle checks. Browser launch arguments were mocked; no new real-user browser window was opened by the tests.
+
+The Windows ZIP contains the launcher, current EXE and required notices. ZIP CRC, embedded EXE equality and SHA256SUMS matched. Existing PyInstaller environment/platform-import notices remain unchanged; no new Ruff findings.

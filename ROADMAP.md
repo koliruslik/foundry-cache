@@ -89,3 +89,11 @@ Statuses: Planned, In Progress, Blocked, Done. Historical milestone IDs from the
 - Response-aware store/reuse gates now permit public or unqualified no-cache responses and conservatively reject quoted Cache-Control for Cookie requests. Origin revalidation, Vary, private/no-store and Authorization bypass remain enforced.
 - Verified: 46 unit/PAC tests; native and Docker protocol suites each passed 21 tests with 2 opt-in skips. Tests cover session changes, revocation, public reuse, private/no-store, qualified no-cache and rejection of an anonymous fresh entry for a Cookie request.
 - Live Vivaldi/PWA cache reuse verified after a complete browser restart: two 45170748-byte responses reported foundry-cache;hit;detail=match in 1.23 s and 1.31 s. This verifies the reported asset, not all gameplay or system PAC settings.
+
+## Interactive launcher - 0.1.0.dev4
+
+- Implemented a double-click Foundry Cache.cmd launcher and menu with first setup, campaign registration/selection, remembered browser/profile, launch, diagnostics, statistics, settings, stop and logs.
+- All configuration/lifecycle work uses existing CLI locks and validation. Prompts never hold the operation lock; declining a requested stop preserves running configuration. Exiting the menu leaves a running cache available.
+- Verified: 56 unit/PAC/menu tests; native protocol suite 21 passed with 2 opt-in skips; frozen acceptance passed including .cmd invocation, interactive installation/registration and menu diagnostics without Python/Docker on PATH. The interactive installation check reused an already verified dependency payload in an independent installation; downloading remains handled by the existing installer.
+- Browser URL/profile argument construction and unregistered-origin rejection were checked with mocks. Actual browser interaction through the new menu is not claimed as a new manual gameplay test.
+- Packaged launcher and EXE included in the Windows ZIP; checksums and archive integrity checked. No external publication.
