@@ -57,4 +57,6 @@ The generated guard now excludes only ASCII controls, with a separate backslash/
 
 Read-only CLI commands, especially logs --follow, now bypass the lifecycle operation lock. A regression test verifies that log following leaves that lock available. User configuration and cached files are retained.
 
+Updated checks: 46 unit/PAC tests passed; native and Docker protocol suites each passed 18 tests with two opt-in skips; the rebuilt standalone EXE passed its full acceptance flow, including stopping the proxy while a frozen log follower remained open.
+
 Source reference: [Squid 7.8 URL-path matching](https://github.com/squid-cache/squid/blob/SQUID_7_8/src/acl/UrlPath.cc).
