@@ -154,10 +154,40 @@ class NativeProtocolTests(unittest.TestCase):
         self.fetch(path, {"Authorization": "Bearer synthetic-b"})
         self.assertEqual(self.counters[path]["bytes"], 2 * self.body_size)
 
-    def test_cookies_are_not_shared(self):
+    def test_cookie_responses_revalidate_with_current_session(self):
         path = "/assets/cookie.png"
         self.fetch(path, {"Cookie": "session=synthetic-a"})
+        self.fetch(path, {"Cookie": "session=synthetic-a"})
+        self.assertEqual(self.counters[path]["bytes"], self.body_size)
         self.fetch(path, {"Cookie": "session=synthetic-b"})
+        self.assertEqual(self.counters[path]["bytes"], 2 * self.body_size)
+        type(self).revoked = True
+        try:
+            self.assertEqual(
+                self.fetch(path, {"Cookie": "session=synthetic-b"})[0], 403
+            )
+        finally:
+            type(self).revoked = False
+
+    def test_cookie_cache_requires_public_or_unqualified_no_cache(self):
+        for name in ("fresh", "qualified", "no-store", "private"):
+            path = f"/assets/cookie-{name}.png"
+            with self.subTest(name=name):
+                headers = {"Cookie": "session=synthetic-a"}
+                self.fetch(path, headers)
+                self.fetch(path, headers)
+                self.assertEqual(self.counters[path]["bytes"], 2 * self.body_size)
+
+    def test_cookie_public_response_can_be_reused(self):
+        path = "/assets/cookie-public.png"
+        self.fetch(path, {"Cookie": "session=synthetic-a"})
+        self.fetch(path, {"Cookie": "session=synthetic-b"})
+        self.assertEqual(self.counters[path]["bytes"], self.body_size)
+
+    def test_cookie_cannot_reuse_unmarked_anonymous_fresh_response(self):
+        path = "/assets/anonymous-fresh.png"
+        self.fetch(path)
+        self.fetch(path, {"Cookie": "session=synthetic-a"})
         self.assertEqual(self.counters[path]["bytes"], 2 * self.body_size)
 
     def test_private_response_is_not_stored(self):
@@ -298,7 +328,7 @@ class Upstream(BaseHTTPRequestHandler):
     def do_GET(self):
         cls = NativeProtocolTests
         path = self.path
-        if path == "/assets/revoke.png" and cls.revoked:
+        if path in ("/assets/revoke.png", "/assets/cookie.png") and cls.revoked:
             self.send_response(403)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -332,6 +362,8 @@ class Upstream(BaseHTTPRequestHandler):
             if path.endswith("vary.png")
             else cls.etag
         )
+        if path == "/assets/cookie.png":
+            tag = '"' + self.headers.get("Cookie", "anonymous") + '"'
         unchanged = (
             not no_store
             and not private
@@ -361,10 +393,16 @@ class Upstream(BaseHTTPRequestHandler):
             else:
                 counter["bytes"] += transfer
         self.send_response(304 if unchanged else 206 if ranged else 200)
-        self.send_header(
-            "Cache-Control",
-            "no-store" if no_store else "private, no-cache" if private else "no-cache",
+        cache_control = (
+            "no-store" if no_store else "private, no-cache" if private else "no-cache"
         )
+        if path.endswith("fresh.png"):
+            cache_control = "max-age=600"
+        elif path.endswith("public.png"):
+            cache_control = "public, max-age=600"
+        elif path.endswith("qualified.png"):
+            cache_control = 'no-cache="Set-Cookie", max-age=600'
+        self.send_header("Cache-Control", cache_control)
         if path.endswith("vary.png"):
             self.send_header("Vary", "X-Variant")
         if last_modified:

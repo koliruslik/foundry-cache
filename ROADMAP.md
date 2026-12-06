@@ -82,3 +82,10 @@ Statuses: Planned, In Progress, Blocked, Done. Historical milestone IDs from the
 - Encoded asset names: fixed and verified on native/Docker engines; an actual user-provided visible Foundry asset passed a 1 KiB range probe after the native configuration update.
 - Log-follow lifecycle locking: fixed with a regression test; read-only commands do not hold the operation lock.
 - Full cached transfer in the user's real game remains to be checked after the asset finishes downloading.
+
+## Browser Cookie fix - 0.1.0.dev3
+
+- A live Vivaldi request was confirmed to use PAC and carry Cookie without Authorization; the blanket Cookie bypass caused full repeated transfers.
+- Response-aware store/reuse gates now permit public or unqualified no-cache responses and conservatively reject quoted Cache-Control for Cookie requests. Origin revalidation, Vary, private/no-store and Authorization bypass remain enforced.
+- Verified: 46 unit/PAC tests; native and Docker protocol suites each passed 21 tests with 2 opt-in skips. Tests cover session changes, revocation, public reuse, private/no-store, qualified no-cache and rejection of an anonymous fresh entry for a Cookie request.
+- Live browser cache reuse after the update still requires a new browser request.

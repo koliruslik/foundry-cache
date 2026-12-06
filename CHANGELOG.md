@@ -24,6 +24,8 @@ Changes follow Keep a Changelog and Semantic Versioning. No release has been pub
 
 ### Fixed
 
+- Browser Cookie requests now permit explicitly public or mandatory-revalidated responses, while retaining Authorization bypass and private/no-store protections.
+
 - Encoded spaces, UTF-8 filenames and punctuation no longer cause Squid asset access denials; ASCII controls and traversal remain blocked.
 - Following logs and other read-only commands no longer hold the lifecycle lock or prevent stop/configuration commands.
 

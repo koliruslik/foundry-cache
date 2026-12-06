@@ -2,7 +2,7 @@
 
 Automate a persistent local HTTP asset cache for Foundry VTT. Squid handles caching and conditional revalidation; this CLI installs an isolated backend, manages server rules and serves a local PAC file. The GM does not need modules or server changes.
 
-Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev2**; this is not a published stable release.
+Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev3**; this is not a published stable release.
 
 ## Windows quick start
 
@@ -81,7 +81,7 @@ Native dependency auto-install is Windows-only. Linux/macOS source users can sel
 - HTTP only: HTTPS/TLS interception and custom root certificates are unsupported. HTTPS origins are rejected.
 - Registered origins default to /assets/; add explicit additional prefixes when needed. There is no remote directory scanning.
 - no-cache is stored only with normal Squid revalidation. no-store and private responses are not forced into storage.
-- Requests carrying Authorization or Cookie bypass caching conservatively. They still forward normally; those assets do not gain persistent cache hits. Do not remove these protections to improve a hit count.
+- Requests carrying Authorization bypass caching. Cookie requests can reuse only responses explicitly marked public or unqualified no-cache; no-cache still requires origin validation. Other Cookie responses bypass storage and reuse. Private/no-store and Vary remain respected. Quoted Cache-Control values conservatively bypass Cookie caching.
 - WebSocket and Foundry application-state traffic remain direct. Browser authentication behavior is preserved.
 - Cache migration, automatic CLI binary upgrade, Windows service registration and automatic startup are not implemented. Dependency/runtime files remain after cache-preserving uninstall.
 - Statistics distinguish delivered bytes from upstream bytes. Exact savings and per-server counts are unknown rather than fabricated. Raw URLs and credentials are excluded from the configured access log; review backend diagnostic files before sharing them.

@@ -67,7 +67,12 @@ class RegistryTests(unittest.TestCase):
         self.assertIn("acl host0 dstdomain -n x", squid)
         self.assertIn("^/media/", squid)
         self.assertIn('"/media/"', pac)
-        self.assertIn("cache deny session", squid)
+        self.assertIn(
+            "store_miss deny session !public_response !revalidated_response", squid
+        )
+        self.assertIn(
+            "send_hit deny session !public_response !revalidated_response", squid
+        )
         self.assertNotIn("ignore-no-store", squid)
         self.assertNotIn("%ru", squid)
         self.assertIn("s.port === 80", pac)

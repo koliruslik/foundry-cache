@@ -45,7 +45,7 @@ The Windows ZIP includes CLI license, Python license, third-party notices and do
 - GitHub Actions are configured but have not run on an authenticated remote repository.
 - The native backend deliberately uses an owned user-session process, not the vendor's global service. No autostart or privileged installation.
 - Automatic CLI binary replacement, cross-version cache migration and third-party binary bundling remain documented manual paths.
-- Requests carrying Cookie/Authorization bypass caching conservatively; HTTPS caching and IPv6 upstreams are unsupported.
+- Authorization requests bypass caching. Cookie policy was subsequently narrowed in dev3 as documented below. HTTPS caching and IPv6 upstreams are unsupported.
 
 R01-H, R02 and the portable R03-N implementation are complete locally. R04-P and R05-U retain their manual environment/release validation gates in ROADMAP.md. These limits are not reported as completed tests.
 
@@ -60,3 +60,11 @@ Read-only CLI commands, especially logs --follow, now bypass the lifecycle opera
 Updated checks: 46 unit/PAC tests passed; native and Docker protocol suites each passed 18 tests with two opt-in skips; the rebuilt standalone EXE passed its full acceptance flow, including stopping the proxy while a frozen log follower remained open.
 
 Source reference: [Squid 7.8 URL-path matching](https://github.com/squid-cache/squid/blob/SQUID_7_8/src/acl/UrlPath.cc).
+
+## Development update 0.1.0.dev3
+
+A live Vivaldi request used PAC correctly, but included Cookie and triggered the previous blanket cache bypass. Cookie responses now pass response-aware storage/reuse gates only for explicit public or unqualified no-cache, with quoted Cache-Control values conservatively excluded. Squid continues normal validation and private/no-store/Vary handling; Authorization requests remain uncached. No origin headers are weakened.
+
+The native 7.8 and Docker 6.13 engines each passed 21 protocol cases with 2 opt-in skips. The suite verifies same-session revalidation, changed session validators, revoked access, public reuse, private/no-store and qualified no-cache bypass, and exclusion of anonymously cached nonpublic fresh objects for Cookie requests. The first Docker run had transient disconnected responses; an isolated diagnostic request and a complete rerun passed. All 46 unit/PAC tests and Ruff checks passed.
+
+The dev3 frozen EXE passed isolated install/start/test/restart/update/clear/uninstall and log-follow coexistence with Python/Docker absent from PATH. Build notices remain the existing Anaconda-environment detection warning and optional platform imports in PyInstaller analysis.
