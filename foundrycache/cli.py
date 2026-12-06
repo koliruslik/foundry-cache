@@ -57,6 +57,10 @@ def parser():
     sub.add_parser(
         "menu", help="Interactive setup, campaign selection and browser launch."
     )
+    sub.add_parser(
+        "quickstart",
+        help="Start the saved campaign or cache-only mode without prompts.",
+    )
     for name in ("start", "stop", "restart", "status", "list", "stats", "_serve"):
         sub.add_parser(name, help=argparse.SUPPRESS if name == "_serve" else None)
     install = sub.add_parser(
@@ -104,7 +108,10 @@ def parser():
         "browser", help="Preview PAC setup or explicitly launch an isolated browser."
     )
     browser.add_argument(
-        "--browser", choices=("vivaldi", "chrome", "edge"), default="vivaldi"
+        "--browser", choices=("vivaldi", "chrome", "edge", "custom"), default="vivaldi"
+    )
+    browser.add_argument(
+        "--executable", type=Path, help="Custom Chromium-compatible browser .exe."
     )
     browser.add_argument("--launch", action="store_true")
     browser.add_argument("--app-id")
@@ -157,17 +164,30 @@ def main(argv=None):
     if args.cmd == "_serve":
         serve(store)
         return 0
-    if args.cmd in ("menu", "logs", "status", "list", "stats", "doctor", "test"):
+    if args.cmd in (
+        "menu",
+        "quickstart",
+        "logs",
+        "status",
+        "list",
+        "stats",
+        "doctor",
+        "test",
+    ):
         return dispatch(args, store)
     with store.lock(".operation.lock"):
         return dispatch(args, store)
 
 
 def dispatch(args, store):
-    if args.cmd == "menu":
+    if args.cmd in ("menu", "quickstart"):
         from .menu import Menu
 
-        return Menu(store, main).show()
+        menu = Menu(store, main)
+        if args.cmd == "menu":
+            return menu.show()
+        menu.quick_start()
+        return 0
     previous = store.state()
     c = copy.deepcopy(previous["config"])
     if args.cmd == "config":
@@ -295,11 +315,15 @@ def dispatch(args, store):
         if args.system_pac or args.restore:
             system_pac(store, args.restore, args.confirm)
         elif args.shortcut:
-            create_shortcut(store, args.browser, args.shortcut, args.confirm)
+            create_shortcut(
+                store, args.browser, args.shortcut, args.confirm, args.executable
+            )
         elif args.launch:
             if not health(store):
                 raise ValueError("Start this installation before launching a browser.")
-            command = launch_command(store, args.browser, args.app_id, args.profile_dir)
+            command = launch_command(
+                store, args.browser, args.app_id, args.profile_dir, args.executable
+            )
             if args.url:
                 url = origin(args.url)
                 if not any(s["origin"] == url for s in c["servers"]):

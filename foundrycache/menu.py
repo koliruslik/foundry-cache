@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from .browser import executable
+from .browser import custom_executable, executable, pick_executable
 from .config import origin
 from .runtime import health
 from .storage import atomic
@@ -51,7 +51,13 @@ class Menu:
             if not isinstance(value, dict):
                 return {}
             saved = {k: v for k, v in value.items() if isinstance(v, str)}
-            if saved.get("browser") not in ("vivaldi", "chrome", "edge"):
+            if saved.get("browser") not in (
+                "vivaldi",
+                "chrome",
+                "edge",
+                "custom",
+                "manual",
+            ):
                 saved.pop("browser", None)
             return saved
         except (FileNotFoundError, ValueError):
@@ -148,15 +154,45 @@ class Menu:
             print(
                 f"{i}. {name.title()}" + ("" if executable(name) else " (not detected)")
             )
-        print("0. Cancel")
+        print(
+            "4. Other Chromium browser (.exe)\n5. Cache only (browser configured manually)\n0. Cancel"
+        )
         selected = self.saved().get("browser", "vivaldi")
-        default = names.index(selected) + 1 if selected in names else 1
-        choice = self.number("Browser", default, 0, 3)
+        defaults = {name: i for i, name in enumerate((*names, "custom", "manual"), 1)}
+        default = defaults.get(selected, 1)
+        choice = self.number("Browser", default, 0, 5)
         if choice == 0:
             return False
-        name = names[choice - 1]
-        if not executable(name):
-            raise ValueError("Browser not found. Install it, then select it again.")
+        if choice == 5:
+            self.remember(browser="manual", browser_exe="", profile_dir="")
+            self.manual_browser_help()
+            return True
+        name = names[choice - 1] if choice <= 3 else "custom"
+        binary = ""
+        if name != "custom" and not executable(name):
+            print("Browser not detected.")
+            if not self.yes("Choose its .exe manually?", default=True):
+                return False
+            name = "custom"
+        if name == "custom":
+            print(
+                "Select a Chromium-compatible browser. Firefox automatic PAC setup is unsupported."
+            )
+            chosen = (
+                pick_executable()
+                if self.yes("Open a file picker?", default=True)
+                else None
+            )
+            while True:
+                value = chosen or self.ask("Browser .exe path (blank cancels)")
+                if not value:
+                    return False
+                try:
+                    binary = custom_executable(value)
+                    break
+                except ValueError as error:
+                    print(error)
+                    chosen = None
         profile = ""
         if self.yes(
             "Use your existing browser profile instead of a separate cache profile?"
@@ -168,8 +204,10 @@ class Menu:
                 "vivaldi": "Vivaldi/User Data",
                 "chrome": "Google/Chrome/User Data",
                 "edge": "Microsoft/Edge/User Data",
-            }[name]
-            default_path = str(Path(os.environ.get("LOCALAPPDATA", "")) / suffix)
+            }.get(name)
+            default_path = (
+                str(Path(os.environ.get("LOCALAPPDATA", "")) / suffix) if suffix else ""
+            )
             while True:
                 profile = self.ask(
                     "Browser User Data folder (not its Default subfolder)", default_path
@@ -180,7 +218,7 @@ class Menu:
                 print("Choose an existing absolute User Data directory.")
                 if not self.yes("Try another folder?", default=True):
                     return False
-        self.remember(browser=name, profile_dir=profile)
+        self.remember(browser=name, profile_dir=profile, browser_exe=binary)
         print(f"Saved browser: {name.title()}.")
         return True
 
@@ -193,9 +231,42 @@ class Menu:
             return
         if not self.saved().get("browser") and not self.choose_browser():
             return
+        self.remember(campaign=url)
+        self.launch_saved(url)
+
+    def manual_browser_help(self):
+        pac = f"http://127.0.0.1:{self.store.load()['pac_port']}/proxy.pac"
+        print("Cache-only mode: open Foundry yourself using your configured browser.")
+        print(f'Add this to a Chromium browser shortcut: --proxy-pac-url="{pac}"')
+        print(
+            "First-time or changed PAC flags require a full browser exit and relaunch."
+        )
+        print("Daily cache-only launches do not open, close or restart your browser.")
+
+    def quick_start(self):
+        if not (self.store.root / "installed.json").exists():
+            raise ValueError("Open Foundry Cache.cmd and complete First setup first.")
+        servers = self.store.load()["servers"]
+        saved = self.saved()
+        url = saved.get("campaign")
+        if url not in {s["origin"] for s in servers}:
+            url = servers[0]["origin"] if len(servers) == 1 else None
+        if not url or not saved.get("browser"):
+            raise ValueError(
+                "Open Foundry Cache.cmd, choose a browser/mode and start a campaign once."
+            )
+        self.launch_saved(url)
+
+    def launch_saved(self, url):
         saved = self.saved()
         self.run("start")
+        if saved["browser"] == "manual":
+            self.manual_browser_help()
+            print(f"Campaign: {url}")
+            return
         args = ["browser", "--browser", saved["browser"], "--launch", "--url", url]
+        if saved["browser"] == "custom":
+            args += ["--executable", saved.get("browser_exe", "")]
         if saved.get("profile_dir"):
             args += ["--profile-dir", saved["profile_dir"]]
         self.run(*args)

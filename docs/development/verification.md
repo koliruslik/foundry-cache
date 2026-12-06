@@ -80,3 +80,9 @@ The interactive menu dispatches through the existing CLI, preserving configurati
 Checks: 56 unit/PAC/menu cases passed, including negative confirmations, invalid numeric input, remembered profiles/campaigns, URL restrictions and an available lifecycle lock during prompts. Native HTTP tests passed 21 cases with 2 opt-in skips. Frozen acceptance passed with Python/Docker absent from PATH, exercising a separate interactive native installation using the already verified Squid payload, campaign registration, status/statistics, .cmd launch and the existing cache lifecycle checks. Browser launch arguments were mocked; no new real-user browser window was opened by the tests.
 
 The Windows ZIP contains the launcher, current EXE and required notices. ZIP CRC, embedded EXE equality and SHA256SUMS matched. Existing PyInstaller environment/platform-import notices remain unchanged; no new Ruff findings.
+
+## Development update 0.1.0.dev5
+
+64 unit/PAC/menu/browser cases passed. New coverage includes executable path validation, spaces/metacharacters as literal arguments, per-binary custom profiles, picker cancellation/failure, cache-only behavior with no browser command, saved campaign selection and prompt-free launch prerequisites. The setup unit fixture now mocks local proxy state so it cannot depend on an unrelated live instance using the default menu ports.
+
+Frozen Windows acceptance passed both .cmd launchers, interactive installation/registration, diagnostics, stop followed by quickstart in cache-only mode and the existing full cache lifecycle, with Python/Docker absent from PATH. Windows Forms dialog construction succeeded without displaying UI. File selection and arbitrary browser invocation remain covered by mocks, not a new manual browser compatibility claim. No cache engine or HTTP policy changed in this iteration.

@@ -132,6 +132,36 @@ class FrozenAcceptance(unittest.TestCase):
                 )
                 self.assertEqual(wrapped.returncode, 0, wrapped.stdout + wrapped.stderr)
                 self.assertIn("Foundry Cache - quick menu", wrapped.stdout)
+                manual = subprocess.run(
+                    [executable, "--home", folder, "menu"],
+                    input="3\n5\n0\n",
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                self.assertEqual(manual.returncode, 0, manual.stdout + manual.stderr)
+                self.assertNotIn("Error:", manual.stdout)
+                cli("stop")
+                quick_wrapper = Path(executable).with_name("Start Campaign.cmd")
+                self.assertTrue(quick_wrapper.is_file())
+                quick = subprocess.run(
+                    [
+                        os.environ.get("COMSPEC", "cmd.exe"),
+                        "/d",
+                        "/c",
+                        str(quick_wrapper),
+                    ],
+                    input="",
+                    env={**env, "FOUNDRY_CACHE_HOME": folder},
+                    capture_output=True,
+                    text=True,
+                    timeout=45,
+                )
+                self.assertEqual(quick.returncode, 0, quick.stdout + quick.stderr)
+                self.assertIn("Cache-only mode", quick.stdout)
+                self.assertNotIn("Choose a number", quick.stdout)
+                self.assertTrue(json.loads(cli("status"))["runtime"]["proxy_ready"])
                 follower = subprocess.Popen(
                     [executable, "--home", folder, "logs", "--follow"],
                     env=env,

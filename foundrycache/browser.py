@@ -1,6 +1,7 @@
 """Browser commands with isolated profiles and reversible explicit system PAC opt-in."""
 
 import json
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -43,17 +44,75 @@ def executable(name):
     )
 
 
-def launch_command(store, name, app_id=None, profile_dir=None):
-    binary = executable(name)
+def custom_executable(value):
+    """Validate an explicitly selected Windows executable without invoking a shell."""
+    path = Path(str(value).strip().strip('"'))
+    if (
+        not path.is_absolute()
+        or path.suffix.lower() != ".exe"
+        or not path.is_file()
+        or any(ord(c) < 32 for c in str(path))
+    ):
+        raise ValueError("Choose an existing absolute path to a browser .exe file.")
+    return str(path.resolve())
+
+
+def pick_executable():
+    """Offer a Windows file picker; cancellation or unavailable UI falls back to text."""
+    if os.name != "nt":
+        return None
+    script = (
+        "[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); "
+        "Add-Type -AssemblyName System.Windows.Forms; "
+        "$dialog=New-Object System.Windows.Forms.OpenFileDialog; "
+        "$dialog.Title='Select a Chromium-compatible browser'; "
+        "$dialog.Filter='Applications (*.exe)|*.exe'; "
+        "$dialog.CheckFileExists=$true; "
+        "try { if ($dialog.ShowDialog() -eq 'OK') { [Console]::Write($dialog.FileName) } } "
+        "finally { $dialog.Dispose() }"
+    )
+    try:
+        result = subprocess.run(
+            [
+                "powershell.exe",
+                "-NoProfile",
+                "-STA",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                script,
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+            timeout=180,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None
+
+
+def launch_command(store, name, app_id=None, profile_dir=None, executable_path=None):
+    if executable_path and name != "custom":
+        raise ValueError("Use --browser custom with --executable.")
+    binary = (
+        custom_executable(executable_path or "")
+        if name == "custom"
+        else executable(name)
+    )
     if not binary:
         raise ValueError(
             "Browser not found. Use the printed PAC flag with your browser executable."
         )
     pac = f"http://127.0.0.1:{store.load()['pac_port']}/proxy.pac"
+    profile_name = name
+    if name == "custom":
+        profile_name += "-" + hashlib.sha256(binary.encode("utf-8")).hexdigest()[:12]
     profile = (
         Path(profile_dir).resolve()
         if profile_dir
-        else store.root / "browser-profiles" / name
+        else store.root / "browser-profiles" / profile_name
     )
     args = [binary, "--user-data-dir=" + str(profile), "--proxy-pac-url=" + pac]
     if app_id:
@@ -158,7 +217,7 @@ def notify_proxy():
     ctypes.windll.Wininet.InternetSetOptionW(None, 37, None, 0)
 
 
-def create_shortcut(store, name, path, confirm=False):
+def create_shortcut(store, name, path, confirm=False, executable_path=None):
     if os.name != "nt":
         raise ValueError("Windows shortcuts are supported only on Windows.")
     path = Path(path).resolve()
@@ -166,7 +225,7 @@ def create_shortcut(store, name, path, confirm=False):
         raise ValueError(
             "Choose a new .lnk path. Existing shortcuts are never overwritten."
         )
-    args = launch_command(store, name)
+    args = launch_command(store, name, executable_path=executable_path)
     if not confirm:
         print(
             "Create a new shortcut using an isolated browser profile; existing shortcuts stay unchanged."

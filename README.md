@@ -2,7 +2,7 @@
 
 Automate a persistent local HTTP asset cache for Foundry VTT. Squid handles caching and conditional revalidation; this CLI installs an isolated backend, manages server rules and serves a local PAC file. The GM does not need modules or server changes.
 
-Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev4**; this is not a published stable release.
+Windows x64 has a standalone development executable. Native installation needs neither Docker, WSL nor a separately installed Python. Docker is an optional backend. Current version: **0.1.0.dev5**; this is not a published stable release.
 
 ## Windows quick start
 
@@ -10,11 +10,17 @@ For interactive setup, extract the ZIP and double-click **Foundry Cache.cmd** ne
 
 On a new PC choose **1. First setup**. It offers port/quota configuration, installs portable native Squid with confirmation, asks for the campaign HTTP origin and display name, then saves a browser choice. New installations use proxy port 13128 and PAC port 18089 by default. Existing installation settings and caches are retained.
 
-For daily use choose **4. Start campaign**, or press Enter. The cache starts before the selected campaign opens. Multiple registered campaigns are selected by number. **0** closes the menu while leaving a running cache available; **8** stops the cache. Launch preferences are stored in menu.json under the installation state directory.
+For daily use double-click **Start Campaign.cmd** to start the saved campaign without prompts. Alternatively, choose **4. Start campaign** in the menu, or press Enter. The cache starts before the selected campaign opens. Multiple registered campaigns are selected by number. **0** closes the menu while leaving a running cache available; **8** stops the cache. Launch preferences are stored in menu.json under the installation state directory.
+
+Browser choice includes Vivaldi, Chrome, Edge, **4. Other Chromium browser (.exe)** and **5. Cache only (browser configured manually)**. If automatic detection fails, select an existing browser executable through the Windows file picker or enter its absolute path. Paths with spaces are supported and remembered. Custom automatic launch requires a Chromium-compatible browser; Firefox automatic PAC configuration is unsupported. File-picker cancellation or unavailable Windows Forms falls back to manual text input. Nothing is saved when selection is cancelled.
 
 Browser setup offers either a dedicated cache profile or an explicitly selected existing User Data directory. For an existing profile, fully exit its browser before the first PAC launch. No existing browser is killed and no system proxy settings are changed by the menu. Changing ports later also requires restarting an existing browser so it accepts the new PAC URL.
 
-The menu is also available as `.\foundry-cache.exe menu`. The commands below remain available for terminal use.
+In cache-only mode, setup prints the PAC argument for your own browser shortcut. Start Campaign.cmd then starts only the cache; it does not open or restart a browser. Start the cache before opening your manually configured browser. The initial PAC change, or a later port change, still requires fully exiting and relaunching an existing Chromium process. Browser proxy settings can also be configured manually outside this app.
+
+Quick launch requires a completed installation, a saved browser/mode, and either one registered campaign or a previously selected registered campaign. Missing settings produce an actionable error instead of opening a browser with guessed settings. With multiple campaigns, use the menu once to select the campaign for later quick launches.
+
+The menu is also available as `.\foundry-cache.exe menu`. Prompt-free launch is also available as `.\foundry-cache.exe quickstart`. The commands below remain available for terminal use.
 
 Extract the Windows x64 ZIP to a directory of your choice and open PowerShell there. Keep its license notices. Check the downloaded artifact against SHA256SUMS, then run:
 

@@ -21,6 +21,10 @@ class MenuTests(unittest.TestCase):
         self.redirect.__enter__()
         self.addCleanup(self.redirect.__exit__, None, None, None)
         self.menu = Menu(self.store, self.command)
+        for target in ("foundrycache.runtime.health", "foundrycache.runtime.port_open"):
+            mocked = patch(target, return_value=None)
+            mocked.start()
+            self.addCleanup(mocked.stop)
 
     def command(self, args):
         command = args[2:]
@@ -134,6 +138,74 @@ class MenuTests(unittest.TestCase):
         ):
             self.assertTrue(self.menu.choose_browser())
         self.assertEqual(self.menu.saved()["profile_dir"], str(self.store.root))
+
+    def test_manual_mode_saves_without_discovering_or_launching_a_browser(self):
+        self.store.save({"servers": ["http://example.invalid"]})
+        (self.store.root / "installed.json").write_text("{}")
+        with (
+            patch("builtins.input", side_effect=["5"]),
+            patch("foundrycache.menu.executable", return_value=None),
+        ):
+            self.assertTrue(self.menu.choose_browser())
+        with patch(
+            "builtins.input", side_effect=AssertionError("quickstart must not prompt")
+        ):
+            self.menu.quick_start()
+        self.assertEqual(self.calls, [["start"]])
+        self.assertIn(
+            '--proxy-pac-url="http://127.0.0.1:8089/proxy.pac"', self.output.getvalue()
+        )
+        self.assertEqual(self.menu.saved()["browser"], "manual")
+
+    def test_custom_path_is_remembered_and_used_by_prompt_free_quickstart(self):
+        self.store.save({"servers": ["http://example.invalid"]})
+        (self.store.root / "installed.json").write_text("{}")
+        binary = self.store.root / "My browser & portable.exe"
+        binary.touch()
+        with (
+            patch("builtins.input", side_effect=["4", "n", str(binary), "n"]),
+            patch("foundrycache.menu.executable", return_value=None),
+        ):
+            self.assertTrue(self.menu.choose_browser())
+        with patch(
+            "builtins.input", side_effect=AssertionError("quickstart must not prompt")
+        ):
+            self.menu.quick_start()
+        self.assertEqual(self.menu.saved()["browser_exe"], str(binary))
+        self.assertEqual(self.calls[1][-2:], ["--executable", str(binary)])
+
+    def test_file_picker_result_and_undetected_named_browser_use_custom_selection(self):
+        binary = self.store.root / "portable.exe"
+        binary.touch()
+        with (
+            patch("builtins.input", side_effect=["1", "y", "y", "n"]),
+            patch("foundrycache.menu.executable", return_value=None),
+            patch("foundrycache.menu.pick_executable", return_value=str(binary)),
+        ):
+            self.assertTrue(self.menu.choose_browser())
+        self.assertEqual(self.menu.saved()["browser"], "custom")
+
+    def test_quickstart_requires_setup_and_an_unambiguous_campaign_without_prompting(
+        self,
+    ):
+        with self.assertRaisesRegex(ValueError, "First setup"):
+            self.menu.quick_start()
+        self.store.save({"servers": ["http://a.invalid", "http://b.invalid"]})
+        (self.store.root / "installed.json").write_text("{}")
+        self.menu.remember(browser="manual")
+        with self.assertRaisesRegex(ValueError, "start a campaign once"):
+            self.menu.quick_start()
+        self.assertEqual(self.calls, [])
+
+    def test_quickstart_reuses_last_selected_campaign(self):
+        self.store.save({"servers": ["http://a.invalid", "http://b.invalid"]})
+        (self.store.root / "installed.json").write_text("{}")
+        self.menu.remember(browser="edge", campaign="http://b.invalid:80")
+        with patch(
+            "builtins.input", side_effect=AssertionError("quickstart must not prompt")
+        ):
+            self.menu.quick_start()
+        self.assertEqual(self.calls[1][-2:], ["--url", "http://b.invalid:80"])
 
     def test_browser_url_rejects_unregistered_origins_before_launch(self):
         self.store.save({"servers": ["http://example.invalid"]})

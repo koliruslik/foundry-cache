@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "foundry-cache"
-version = "0.1.0.dev4"
+version = "0.1.0.dev5"
 description = "Player-side Foundry HTTP asset cache automation"
 readme = "README.md"
 requires-python = ">=3.10"

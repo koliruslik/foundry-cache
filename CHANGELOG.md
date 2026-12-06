@@ -6,6 +6,9 @@ Changes follow Keep a Changelog and Semantic Versioning. No release has been pub
 
 ### Added
 
+- Prompt-free Start Campaign.cmd using the saved campaign and browser, or cache-only mode for a manually configured browser.
+- Custom Chromium-compatible executable selection with a Windows file picker and manual path fallback, including failed browser detection.
+
 - Double-click Windows launcher and numbered interactive menu for setup, campaign registration, remembered browser/profile selection, campaign launch and diagnostics.
 - Browser --url opens a registered campaign origin after starting the cache through the menu.
 

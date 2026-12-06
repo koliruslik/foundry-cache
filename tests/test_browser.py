@@ -1,11 +1,17 @@
 import contextlib
 import io
+from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from foundrycache.browser import launch_command, system_pac
+from foundrycache.browser import (
+    custom_executable,
+    launch_command,
+    pick_executable,
+    system_pac,
+)
 from foundrycache.storage import Store
 
 
@@ -24,6 +30,48 @@ class BrowserTests(unittest.TestCase):
             args,
         )
         self.assertIn("--proxy-pac-url=http://127.0.0.1:8089/proxy.pac", args)
+
+    def test_custom_browser_supports_quoted_paths_and_distinct_owned_profiles(self):
+        binaries = []
+        for directory in ("Browser A & tools", "Browser B"):
+            folder = self.store.root / directory
+            folder.mkdir()
+            binary = folder / "browser.exe"
+            binary.touch()
+            binaries.append(binary)
+        first = launch_command(self.store, "custom", executable_path=f'"{binaries[0]}"')
+        second = launch_command(self.store, "custom", executable_path=binaries[1])
+        self.assertEqual(first[0], str(binaries[0]))
+        self.assertNotEqual(first[1], second[1])
+        self.assertIn("--proxy-pac-url=http://127.0.0.1:8089/proxy.pac", first)
+
+    def test_invalid_custom_paths_do_not_fall_back_to_default_browser(self):
+        invalid = self.store.root / "browser.cmd"
+        invalid.touch()
+        for path in (invalid, self.store.root / "missing.exe", Path("browser.exe")):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                custom_executable(path)
+        with self.assertRaisesRegex(ValueError, "--browser custom"):
+            launch_command(self.store, "chrome", executable_path=str(invalid))
+
+    def test_file_picker_cancellation_or_missing_powershell_returns_to_text_input(self):
+        with (
+            patch("foundrycache.browser.os", SimpleNamespace(name="nt")),
+            patch(
+                "foundrycache.browser.subprocess.run",
+                return_value=SimpleNamespace(stdout=""),
+            ) as run,
+        ):
+            self.assertIsNone(pick_executable())
+        self.assertIn("-STA", run.call_args.args[0])
+        with (
+            patch("foundrycache.browser.os", SimpleNamespace(name="nt")),
+            patch(
+                "foundrycache.browser.subprocess.run",
+                side_effect=OSError("not installed"),
+            ),
+        ):
+            self.assertIsNone(pick_executable())
 
     def registry(self):
         values = {

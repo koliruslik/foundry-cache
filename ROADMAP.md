@@ -97,3 +97,10 @@ Statuses: Planned, In Progress, Blocked, Done. Historical milestone IDs from the
 - Verified: 56 unit/PAC/menu tests; native protocol suite 21 passed with 2 opt-in skips; frozen acceptance passed including .cmd invocation, interactive installation/registration and menu diagnostics without Python/Docker on PATH. The interactive installation check reused an already verified dependency payload in an independent installation; downloading remains handled by the existing installer.
 - Browser URL/profile argument construction and unregistered-origin rejection were checked with mocks. Actual browser interaction through the new menu is not claimed as a new manual gameplay test.
 - Packaged launcher and EXE included in the Windows ZIP; checksums and archive integrity checked. No external publication.
+
+## Browser fallback and quick launch - 0.1.0.dev5
+
+- Added Start Campaign.cmd / quickstart: no prompts, uses the saved registered campaign and browser or explicit cache-only mode. Missing setup fails with guidance; multiple campaigns require a previous selection.
+- Added Other Chromium browser with a Windows .exe picker and manual absolute-path fallback. Non-detected named browsers offer this fallback. Paths are validated, saved, and passed as separate subprocess arguments; custom binaries get separate owned profile directories.
+- Added cache-only selection: show a PAC flag for the user's own shortcut and start only the cache. The initial PAC flag change still requires a complete browser relaunch; daily cache-only starts do not launch or restart a browser.
+- Verified: 64 unit/PAC/browser/menu tests, Ruff lint/format, and full frozen acceptance including menu setup, both .cmd launchers, stopping then prompt-free cache-only start, and lifecycle/cache checks without Python/Docker on PATH. File-picker cancellation/failure and custom launch arguments were mocked; the Windows Forms dialog component was instantiated without showing UI. No arbitrary third-party browser compatibility or new gameplay test is claimed.
