@@ -83,7 +83,14 @@ class FrozenAcceptance(unittest.TestCase):
                     self.assertIsNone(follower.poll())
                     cli("stop")
                 finally:
-                    follower.terminate()
+                    if os.name == "nt":
+                        subprocess.run(
+                            ["taskkill.exe", "/PID", str(follower.pid), "/T", "/F"],
+                            capture_output=True,
+                            check=True,
+                        )
+                    else:
+                        follower.terminate()
                     follower.wait(timeout=10)
                 cli("start")
                 cli("test", url)
